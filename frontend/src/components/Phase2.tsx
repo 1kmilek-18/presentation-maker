@@ -7,6 +7,7 @@ export function Phase2() {
   const { currentProject, setPhase2Input, appendPhaseMessages } = useProjectStore();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [showCompletePopup, setShowCompletePopup] = useState(false);
   const input = currentProject?.phase2?.input ?? '';
 
   const handleReview = async () => {
@@ -23,6 +24,7 @@ export function Phase2() {
       const systemPrompt = `あなたはプレゼン骨子の改善担当です。ユーザーが提示した5W初期案と追加情報をもとに、改善版の5W（Why/Who/What/When/Where）を見出し付きでまとめてください。`;
       const text = await callClaudeAPI(userContent, systemPrompt);
       appendPhaseMessages(2, [{ role: 'assistant', content: text }]);
+      setShowCompletePopup(true);
     } catch (err) {
       setError(toDisplayMessage(err, 'Claude API でエラーが発生しました'));
     } finally {
@@ -32,9 +34,42 @@ export function Phase2() {
 
   const messages = currentProject?.phase2?.messages ?? [];
   const phase1Messages = currentProject?.phase1?.messages ?? [];
+  const latestResult = messages.length > 0
+    ? [...messages].reverse().find((m) => m.role === 'assistant')?.content
+    : null;
 
   return (
     <div className="bg-white rounded-xl shadow-sm border p-6">
+      {showCompletePopup && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="phase2-complete-title"
+          onClick={() => setShowCompletePopup(false)}
+        >
+          <div
+            className="bg-white rounded-xl shadow-lg border max-w-sm w-full p-6"
+            data-testid="phase2-complete-popup"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 id="phase2-complete-title" className="text-lg font-semibold text-gray-800 mb-2">
+              改善版レビューが完了しました
+            </h3>
+            <p className="text-sm text-gray-600 mb-4">
+              結果は下の「改善版レビュー結果」と対話履歴に表示されています。フェーズ3で構成案の生成に進めます。
+            </p>
+            <button
+              type="button"
+              onClick={() => setShowCompletePopup(false)}
+              className="w-full px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 text-sm font-medium"
+            >
+              閉じる
+            </button>
+          </div>
+        </div>
+      )}
+
       <h2 className="text-xl font-bold text-gray-800 mb-4">フェーズ2: 5W改善版</h2>
 
       <div className="mb-4">
@@ -60,6 +95,15 @@ export function Phase2() {
       {error && (
         <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-700">
           {error}
+        </div>
+      )}
+
+      {latestResult != null && (
+        <div className="mb-6 border-t pt-4" data-testid="phase2-review-result">
+          <h3 className="text-sm font-semibold text-gray-700 mb-2">改善版レビュー結果</h3>
+          <div className="rounded-lg border border-primary-200 bg-primary-50/80 p-4 max-h-80 overflow-y-auto">
+            <div className="text-sm text-gray-800 whitespace-pre-wrap">{latestResult}</div>
+          </div>
         </div>
       )}
 

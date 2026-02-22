@@ -60,7 +60,7 @@ npm run dev
 - `supabase/` - 設定とマイグレーション
 - `.kiro/` - cc-sdd の仕様・ステアリング
 - `.cursor/` - Cursor 用コマンド・ルール
-- `docs/` - SETUP_GUIDE.md, **MCP_SETUP.md**（MCP/Stitch の接続はここ）, MCP_STITCH_CONFIG.md など
+- `docs/` - SETUP_GUIDE.md, **MCP_SETUP.md**（MCP/Stitch の接続はここ）, MCP_STITCH_CONFIG.md, **VIZ_STATUS.md**（資料化の点検・ノートブックLM/ナノバナナ連携状況）など
 
 ## 次のステップ
 

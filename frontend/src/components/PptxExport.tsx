@@ -10,6 +10,7 @@ export function PptxExport() {
   const [order, setOrder] = useState<GeneratedFile[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [showCompletePopup, setShowCompletePopup] = useState(false);
 
   const files = currentProject?.visualization?.files ?? [];
   const displayList = order.length === files.length ? order : [...files].sort((a, b) => a.slideNumber - b.slideNumber);
@@ -45,6 +46,7 @@ export function PptxExport() {
       a.download = fileName.endsWith('.pptx') ? fileName : `${fileName}.pptx`;
       a.click();
       URL.revokeObjectURL(url);
+      setShowCompletePopup(true);
     } catch (err) {
       setError(toDisplayMessage(err, 'PPTX生成でエラーが発生しました'));
     } finally {
@@ -64,6 +66,36 @@ export function PptxExport() {
 
   return (
     <div className="bg-white rounded-xl shadow-sm border p-6">
+      {showCompletePopup && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="pptx-complete-title"
+          onClick={() => setShowCompletePopup(false)}
+        >
+          <div
+            className="bg-white rounded-xl shadow-lg border max-w-sm w-full p-6"
+            data-testid="pptx-complete-popup"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 id="pptx-complete-title" className="text-lg font-semibold text-gray-800 mb-2">
+              PPTXのダウンロードが完了しました
+            </h3>
+            <p className="text-sm text-gray-600 mb-4">
+              ファイルはブラウザのダウンロード先に保存されています。
+            </p>
+            <button
+              type="button"
+              onClick={() => setShowCompletePopup(false)}
+              className="w-full px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 text-sm font-medium"
+            >
+              閉じる
+            </button>
+          </div>
+        </div>
+      )}
+
       <h2 className="text-xl font-bold text-gray-800 mb-4">PowerPoint変換</h2>
 
       <div className="mb-4">

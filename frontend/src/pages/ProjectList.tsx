@@ -11,13 +11,14 @@ function sortByUpdatedAt(projects: Project[]): Project[] {
 
 export function ProjectList() {
   const navigate = useNavigate();
-  const { projects, createProject, loadProject, duplicateProject, renameProject } = useProjectStore();
+  const { projects, createProject, loadProject, duplicateProject, renameProject, deleteProject } = useProjectStore();
   const sortedProjects = sortByUpdatedAt(projects);
 
   const [showNewModal, setShowNewModal] = useState(false);
   const [newProjectName, setNewProjectName] = useState('');
   const [renameId, setRenameId] = useState<string | null>(null);
   const [renameName, setRenameName] = useState('');
+  const [deleteTarget, setDeleteTarget] = useState<Project | null>(null);
 
   const handleNewClick = () => {
     setNewProjectName('');
@@ -54,6 +55,18 @@ export function ProjectList() {
     duplicateProject(id);
     const current = useProjectStore.getState().currentProject;
     if (current) navigate(`/project/${current.id}`);
+  };
+
+  const handleDeleteClick = (p: Project) => {
+    setDeleteTarget(p);
+  };
+
+  const handleDeleteConfirm = () => {
+    if (!deleteTarget) return;
+    const wasCurrent = useProjectStore.getState().currentProject?.id === deleteTarget.id;
+    deleteProject(deleteTarget.id);
+    setDeleteTarget(null);
+    if (wasCurrent) navigate('/projects');
   };
 
   return (
@@ -173,6 +186,44 @@ export function ProjectList() {
           </div>
         )}
 
+        {deleteTarget && (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-project-title"
+            onClick={() => setDeleteTarget(null)}
+          >
+            <div
+              className="bg-white rounded-xl shadow-lg border max-w-sm w-full p-6"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <h3 id="delete-project-title" className="text-lg font-semibold text-gray-800 mb-2">
+                プロジェクトを削除
+              </h3>
+              <p className="text-sm text-gray-600 mb-4">
+                「{deleteTarget.name}」を削除します。この操作は取り消せません。よろしいですか？
+              </p>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setDeleteTarget(null)}
+                  className="flex-1 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 text-sm"
+                >
+                  キャンセル
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDeleteConfirm}
+                  className="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 text-sm"
+                >
+                  削除する
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
         {sortedProjects.length === 0 ? (
           <p className="text-gray-500 py-8">プロジェクトがありません。新規作成するか、ホームから作成してください。</p>
         ) : (
@@ -215,6 +266,13 @@ export function ProjectList() {
                     className="px-3 py-1.5 text-sm border border-gray-300 rounded-lg hover:bg-gray-50"
                   >
                     複製
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteClick(p)}
+                    className="px-3 py-1.5 text-sm border border-red-200 text-red-600 rounded-lg hover:bg-red-50"
+                  >
+                    削除
                   </button>
                 </div>
               </li>

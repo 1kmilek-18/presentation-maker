@@ -10,6 +10,7 @@ interface ProjectStore {
   loadProject: (id: string) => void;
   duplicateProject: (id: string) => void;
   renameProject: (projectId: string, name: string) => void;
+  deleteProject: (projectId: string) => void;
   saveProject: () => void;
 
   setPhase1Input: (input: FiveWInput) => void;
@@ -77,6 +78,15 @@ export const useProjectStore = create<ProjectStore>()(
             state.currentProject?.id === projectId
               ? { ...state.currentProject, name: trimmed, updatedAt: new Date() }
               : state.currentProject;
+          return { projects: nextProjects, currentProject: nextCurrent };
+        });
+      },
+
+      deleteProject: (projectId) => {
+        set((state) => {
+          const nextProjects = state.projects.filter((p) => p.id !== projectId);
+          const nextCurrent =
+            state.currentProject?.id === projectId ? null : state.currentProject;
           return { projects: nextProjects, currentProject: nextCurrent };
         });
       },

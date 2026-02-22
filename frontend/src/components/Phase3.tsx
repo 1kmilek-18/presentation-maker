@@ -2,11 +2,13 @@ import { useState } from 'react';
 import { useProjectStore } from '../stores/projectStore';
 import { callClaudeAPI } from '../services/claude';
 import { toDisplayMessage } from '../utils/errorMessage';
+import { getPhase2ContentForDownstream } from '../utils/phase2Content';
 
 export function Phase3() {
   const { currentProject, setPhase3Input, appendPhaseMessages } = useProjectStore();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [showCompletePopup, setShowCompletePopup] = useState(false);
   const [messageText, setMessageText] = useState('');
   const [preferredStructure, setPreferredStructure] = useState('');
 
@@ -16,12 +18,14 @@ export function Phase3() {
     setLoading(true);
     const messages = messageText ? messageText.split('\n').filter(Boolean) : [];
     setPhase3Input(messages, preferredStructure || undefined);
-    const userContent = `【5W改善版】\n${currentProject.phase2?.output ? JSON.stringify(currentProject.phase2.output, null, 2) : '（未入力）'}\n\n【メッセージ・要件】\n${messages.join('\n')}\n\n${preferredStructure ? `【希望構成】\n${preferredStructure}` : ''}`;
+    const phase2Content = getPhase2ContentForDownstream(currentProject);
+    const userContent = `【5W改善版】\n${phase2Content}\n\n【メッセージ・要件】\n${messages.join('\n')}\n\n${preferredStructure ? `【希望構成】\n${preferredStructure}` : ''}`;
     appendPhaseMessages(3, [{ role: 'user', content: userContent }]);
     try {
       const systemPrompt = `あなたはスライド構成案の作成者です。5W改善版とメッセージをもとに、スライド構成案を表形式（No. / タイトル / 伝えたいこと / 必要な情報 / 情報の使い道）で出力し、必要に応じてリサーチ用情報リストも出力してください。1枚目は表紙、2枚目は目次とすること。`;
       const text = await callClaudeAPI(userContent, systemPrompt);
       appendPhaseMessages(3, [{ role: 'assistant', content: text }]);
+      setShowCompletePopup(true);
     } catch (err) {
       setError(toDisplayMessage(err, 'Claude API でエラーが発生しました'));
     } finally {
@@ -30,9 +34,42 @@ export function Phase3() {
   };
 
   const messages = currentProject?.phase3?.messages ?? [];
+  const latestResult = messages.length > 0
+    ? [...messages].reverse().find((m) => m.role === 'assistant')?.content
+    : null;
 
   return (
     <div className="bg-white rounded-xl shadow-sm border p-6">
+      {showCompletePopup && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="phase3-complete-title"
+          onClick={() => setShowCompletePopup(false)}
+        >
+          <div
+            className="bg-white rounded-xl shadow-lg border max-w-sm w-full p-6"
+            data-testid="phase3-complete-popup"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 id="phase3-complete-title" className="text-lg font-semibold text-gray-800 mb-2">
+              構成案生成が完了しました
+            </h3>
+            <p className="text-sm text-gray-600 mb-4">
+              結果は下の「構成案生成結果」と対話履歴に表示されています。フェーズ4でスライド文章の生成に進めます。
+            </p>
+            <button
+              type="button"
+              onClick={() => setShowCompletePopup(false)}
+              className="w-full px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 text-sm font-medium"
+            >
+              閉じる
+            </button>
+          </div>
+        </div>
+      )}
+
       <h2 className="text-xl font-bold text-gray-800 mb-4">フェーズ3: スライド構成案作成</h2>
 
       <div className="space-y-4 mb-4">
@@ -70,6 +107,15 @@ export function Phase3() {
       {error && (
         <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-700">
           {error}
+        </div>
+      )}
+
+      {latestResult != null && (
+        <div className="mb-6 border-t pt-4" data-testid="phase3-generate-result">
+          <h3 className="text-sm font-semibold text-gray-700 mb-2">構成案生成結果</h3>
+          <div className="rounded-lg border border-primary-200 bg-primary-50/80 p-4 max-h-80 overflow-y-auto">
+            <div className="text-sm text-gray-800 whitespace-pre-wrap">{latestResult}</div>
+          </div>
         </div>
       )}
 
